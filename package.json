@@ -1,0 +1,1 @@
+{ "name": "wordloom", "version": "1.0.0", "description": "Five letter word guessing game with correct duplicate-letter scoring, a keyboard tracker and a hint solver.", "type": "module", "scripts": { "test": "node --test", "start": "python3 -m http.server 8818" }, "license": "MIT" }
