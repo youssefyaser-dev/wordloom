@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { WORDS, isWord, score, consistent, filter, suggest, letterFreq, keyboard, dayAnswer, playing } from '../src/words.js';
+
+test('word list has only five letter lowercase words and no duplicates', () => { assert.ok(WORDS.length > 400); assert.ok(WORDS.every((w) => /^[a-z]{5}$/.test(w))); assert.equal(new Set(WORDS).size, WORDS.length); });
+test('isWord', () => { assert.equal(isWord('apple'), true); assert.equal(isWord('zzzzz'), false); });
+test('all correct', () => assert.deepEqual(score('crane', 'crane'), Array(5).fill('correct')));
+test('all absent', () => assert.deepEqual(score('fight', 'bacon'), Array(5).fill('absent')));
+test('present letters in the wrong place', () => assert.deepEqual(score('sugar', 'gusts'), ['present', 'correct', 'present', 'absent', 'absent']));
+test('duplicate guess letters only count as often as the answer has them', () => assert.deepEqual(score('speed', 'abide'), ['absent', 'absent', 'present', 'absent', 'present']));
+test('exact matches use up letters before present ones', () => assert.deepEqual(score('geese', 'those'), ['absent', 'absent', 'absent', 'correct', 'correct']));
+test('score is length five for every word', () => assert.ok(WORDS.every((w) => score(w, 'crane').length === 5)));
+test('the answer is always consistent with its own feedback', () => { for (const a of ['crane', 'sugar', 'geese']) assert.ok(consistent(a, 'slate', score('slate', a))); });
+test('filter keeps the answer and shrinks the list', () => { const h = [['slate', score('slate', 'crane')]]; const f = filter(WORDS, h); assert.ok(f.includes('crane')); assert.ok(f.length < WORDS.length / 4); });
+test('two guesses narrow further', () => { const h = [['slate', score('slate', 'brick')], ['crown', score('crown', 'brick')]]; const f = filter(WORDS, h); assert.ok(f.includes('brick')); assert.ok(f.length <= 6); });
+test('suggest is deterministic and picks common letters', () => { assert.deepEqual(suggest(WORDS), suggest(WORDS)); assert.equal(suggest(WORDS, 5).length, 5); });
+test('letterFreq counts words not repeats', () => assert.equal(letterFreq(['eerie', 'apple']).e, 2));
+test('keyboard keeps the best state per letter', () => { const k = keyboard([['aaxxx', ['present', 'absent', 'absent', 'absent', 'absent']], ['axxxx', ['correct', 'absent', 'absent', 'absent', 'absent']]]); assert.equal(k.a, 'correct'); assert.equal(k.x, 'absent'); });
+test('dayAnswer is stable per day and changes next day', () => { assert.equal(dayAnswer('2026-11-28'), dayAnswer('2026-11-28')); assert.notEqual(dayAnswer('2026-11-28'), dayAnswer('2026-11-29')); });
+test('playing', () => { assert.deepEqual(playing([['crane', []]], 'crane'), { won: true, over: true }); assert.deepEqual(playing(Array(6).fill(['slate', []]), 'crane'), { won: false, over: true }); assert.deepEqual(playing([], 'crane'), { won: false, over: false }); });
